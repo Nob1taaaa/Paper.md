@@ -158,28 +158,25 @@ flowchart LR
 
 For each source and cloud provider/model pair, we will report expected, received, and valid event counts; token-usage capture completeness; missing, duplicate, rejected, malformed, and incomplete records; and source-to-storage delay when comparable timestamps are available. For local Ollama we will report a zero provider API fee per call and explicitly exclude electricity and hardware costs. For OpenAI, Claude, Kimi, and each other configured cloud model, we will report input/output and provider-reported separately billed token categories, estimated API cost per call and aggregated by task/PR, the rate-card source, and its effective date. For rates quoted per million tokens, the basic estimate is `(input_tokens × input_rate + output_tokens × output_rate) / 1,000,000`; cached-input, reasoning, or other categories will be added only according to the provider’s pricing rules and returned usage fields. If billing exports are available, we will report estimate-to-bill differences for matching account and time periods; without them, values remain rate-based estimates. Missing usage will be reported as missing, never as zero. We will report counts, proportions, medians, and ranges with denominators and missingness. We will not impute missing events or substitute demo data.
 
-**Figure 3. Planned cost measurement paths.** Local Ollama has no provider API invoice; cloud values are estimates based on provider/model usage and dated rates, with billing exports used for reconciliation when available.
+**Figure 3. Planned cost measurement.** Local Ollama API fees are zero; cloud API costs are estimated from usage and model rates, then optionally checked against billing exports.
 
 ```mermaid
-%%{init: {"theme":"dark"}}%%
+%%{init: {"theme":"dark","themeVariables":{"fontSize":"12px"}}}%%
 flowchart TB
-  Local[Local Ollama]
-  Cloud[Cloud APIs<br/>OpenAI · Claude · Kimi]
-  LocalUsage[Capture local tokens]
-  LocalFee[API fee: $0<br/>energy excluded]
-  CloudUsage[Capture input / output tokens]
-  Price[Provider rate at request date]
-  Estimate[Estimate call cost]
-  Aggregate[Aggregate by task / PR]
-  Billing[Provider billing export]
-  Compare[Compare estimate to bill]
-  Report[Report local / cloud costs]
+  subgraph Local[Local model]
+    direction LR
+    Ollama[Ollama] --> LocalFee[API fee $0]
+  end
 
-  Local --> LocalUsage --> LocalFee --> Report
-  Cloud --> CloudUsage --> Estimate
-  Price --> Estimate --> Aggregate --> Report
-  Aggregate --> Compare
-  Billing --> Compare --> Report
+  subgraph Paid[Cloud models]
+    direction LR
+    Cloud[OpenAI · Claude<br/>Kimi · others] --> Tokens[Token usage]
+    Rates[Model rates] --> Estimate[Cost estimate]
+    Tokens --> Estimate --> BillCheck[Optional bill check]
+  end
+
+  LocalFee --> Report[Compare costs]
+  BillCheck --> Report
 ```
 
 Any PR-level summary will be optional and exploratory. It will use only explicitly labeled records, report group sizes and exclusions first, and use descriptive statistics. Such comparisons cannot establish a causal effect because task size, contributor experience, review practices, repository changes, and CI configuration may differ between PRs.
