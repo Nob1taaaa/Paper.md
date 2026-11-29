@@ -44,7 +44,7 @@ Assist Ledger has four connected components:
 
 **Figure 1. Assist Ledger live telemetry architecture.** Each source uses its own ingestion path and table. Cloud-model support is planned; simulation/demo data is separate from study data.
 
-<img src="figures/figure-1-architecture.svg" alt="Assist Ledger live telemetry architecture" width="100%" />
+<img src="https://mermaid.ink/svg/pako:eNpNU9tq4zAQ_ZXBEMjSpO3bQigFx1kSs11qHPoklyBb01jUlry6dCkh_7662EleJM3x8ejMmdEpaSTDZJXMZicuuFnBqUpMiz1WyapKGFWfVXI-z2aV-Ojkv6alysBLWQmAN42KlKiRqqZF9e6x7Y5sudnZGopSB-S162hPSdzgAcp0G_Csk5aRsEJa5BqGjgqB7KlWD8-vA4o0h8o-PtY_HZVahlP0m_c8ZrBKS0XiBq2Un_HGtDFcCj0JyXKHejzvB6kMKUrg4RTIf1z1HQkrWE2PGFNL7YhKfnGGCiijg0EVlN2BogahoYoF5i_GzSSBuou_uPmOKXKS5cDFEbUZBRQlmQ-26w4K_1oH6x9RwhuZ917AIQiIYJaSeRPSHqa04weXpOEHZcX4-2ZN5ns70JpqhDsoX_YjTnVbS6eTXE6hgsJ2-mLmGkXT9q7JE1DixZoN9pL4BRg1dKzBNx2Wy-fRzauv8OTR7e4G8UBRXocgANHqcHq7zAEs7-HDGqvQOWbw6Dx2LYR7x_KtmFriacPUlWAW9Giolxe4Ifd1NMItvkHhkKU3wxGRPG5lbE4INuvYkpsgS2-DW9pmHYPJ38k1r1PjQP2oLKCjNXbIgsILNVkkPaqecube3sn_eH12ML27Spwdj1oj99-iSVZGWVwkdnAF44ZTZ1MfwfN_nE08DQ?theme=dark" alt="Assist Ledger live telemetry architecture" width="100%" />
 
 <details><summary>View editable Mermaid source</summary>
 
@@ -116,7 +116,7 @@ The event-matching procedure must reflect the identifiers and write behavior pre
 
 **Figure 2. Planned evaluation workflow.** The event-capture analysis and payload-canary audit are separate tracks. Neither has been run yet.
 
-<img src="figures/figure-2-evaluation.svg" alt="Planned evaluation workflow" width="100%" />
+<img src="https://mermaid.ink/svg/pako:eNp9VMFuGyEQ_ZXRqj41UXKrZFWRXKd1rCZK5LQnNgcMYxuFhRWwTreW_70wsI7jKjl4B-aNh5k3D3aVsBKrcTUa7ZRRYQy7ugobbLCuxnUluXuuq_1-NKrNStsXseEuwO2iNgA_HOJfZNnAFp1X1sAFCGtWav2UQh6cDVZYza5xpQxCcIprENyjJ3zRGRZ_4G3nRIEz8kgev8t2n1yzGzZT4aZbgmpa6wLF3WvNG86yiYcvJrPsb9FM5iybr0t3cTV5mBMy1byTyCYmbJxtlSAwO2GI-akaxe6sNX5jA5QEyXmIuI8cOUbf0nDnUFJc6-xWSXQU99vzNbIpb0PEIdhnNNAlX-6fB5xyJ9mkbXUPMm4luPiNHDmZy-2ct45lAxtrnzNB0_nAxkSESHzx5oPYAoV1EnCLJhTENi2PyB0PYgP4p0WRDrsAH2ysnGLuME5A-EO5dXd5ufwCEjXvh42wPlCbTQ7OfaDvdPDx2DQYcHlL0K0VXE_jn4YZRQZhhTiGT5eUBw26dR8rEjqOQB548eyhEEmMePhM_JQZ2k5S0u8-qCYRltKm2gj_prRWZv2aYRkdhSDDXc9-oQ-R47SOBLgYm6udG5-IYcVCy3ttufSRJ2dffBG12nLRD822eQtRQCqd_no14Pz86nAFaJO0nmxR95HQyT27IVPoP0ULfx9FkNppSbo7xYvK38VJ4e-iWexvYFqcVnTkHMb0XyFZzR-0Mp2fooMoyZ3FTOsi2sxvFl55WkoGGnJaDkPNY6GpHUcelHqc9jiAVHlYpXv7tkvaFekd56jOqgZdw5WM7-wuZXx9YmF4Y2uzj3G8C_axN6IaB9fhWdW1SfPXiq8db7Jz_w9s4-2N?theme=dark" alt="Planned evaluation workflow" width="100%" />
 
 <details><summary>View editable Mermaid source</summary>
 
@@ -174,7 +174,7 @@ For each currently instrumented source, we will report expected, received, and v
 
 **Figure 3. Planned cost measurement.** Local Ollama API fees are zero; cloud API costs are estimated from usage and model rates, then optionally checked against billing exports.
 
-<img src="figures/figure-3-cost.svg" alt="Local and cloud model cost measurement" width="100%" />
+<img src="https://mermaid.ink/svg/pako:eNp1UstuwjAQ_JWV1dxApb1UiiokSlsJlQoEqBebg5MsxMKPyHbUR5R_rxOHthx6sb2zs571eBuSmwJJSpKkEVr4FBpGfIkKGUkZKbg9MTIaoDduBc8kupALtIPRfiu-IvPmtvpgpG3bJGH6IM17XnLrYffANICrs6PlVQlLk3NJ-xVUEJb7Lg1QCIu5F0bDchORlZRccRq3PYzH01j8jEhn6wUcEOFq0pejLpi-kFlzUdC5NHURVdy_Mj2JrirUswWwejLJ7gLG6wLvM3s9fRFKnGETPLAutrIzJ9SO9hvUjh9xUNhwj46-dqJgu3PkPzkvVAjp3DgPOERDTbzsgtcHD0LKeYn5KfTXNR08ywIEeYddvvxsTV-3wcpYH6RUxS1CHiSjAT8X_qGREVFoVTAsDEHTsX7_H84DwHQbeLz2Zvupc5J6W-OI1FURWn0UPJiuIth-Ay8qxzc?theme=dark" alt="Local and cloud model cost measurement" width="100%" />
 
 <details><summary>View editable Mermaid source</summary>
 
