@@ -45,6 +45,7 @@ Assist Ledger has four connected components:
 **Figure 1. Assist Ledger live telemetry architecture.** Sources flow through focused ingestion functions into their corresponding tables. Cloud-model support is planned; simulation/demo data remains separate from study data.
 
 ```mermaid
+%%{init: {"theme":"dark"}}%%
 flowchart LR
   subgraph Sources[Event sources]
     direction TB
@@ -104,6 +105,7 @@ These fields describe the inspected implementation. They do not prove what every
 **Figure 3. Planned provider usage normalization.** Each provider adapter parses that provider’s returned usage fields into a shared event schema. Unavailable categories remain unknown; prompts and generated answers are not needed for the cost estimate.
 
 ```mermaid
+%%{init: {"theme":"dark"}}%%
 flowchart TB
   OpenAI[OpenAI<br/>response usage]
   Claude[Claude<br/>response usage]
@@ -141,6 +143,7 @@ For each currently supported source—GitHub import, local Ollama/RAG usage, Cur
 **Figure 2. Planned evaluation workflow.** The event-capture analysis and payload-canary audit are separate tracks. Neither has been run yet.
 
 ```mermaid
+%%{init: {"theme":"dark"}}%%
 flowchart LR
   Freeze[Freeze code version and configuration]
   Protocol[Define trial cases and expected events]
@@ -192,6 +195,7 @@ For each source and cloud provider/model pair, we will report expected, received
 **Figure 4. Planned cost measurement paths.** Local Ollama has no provider API invoice; cloud values are estimates based on provider/model usage and dated rates, with billing exports used for reconciliation when available.
 
 ```mermaid
+%%{init: {"theme":"dark"}}%%
 flowchart TB
   Local[Local Ollama request]
   Cloud[Cloud API request<br/>OpenAI · Claude · Kimi · others]
