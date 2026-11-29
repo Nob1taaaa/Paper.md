@@ -6,7 +6,7 @@
 
 ## Abstract
 
-Empirical studies of AI-assisted software development need to distinguish observed tool use from assumptions about how code was authored. Pull-request metadata alone does not show whether a coding assistant contributed, which model was used, or how an editor was used. Assist Ledger is a developer analytics system that combines explicitly declared pull-request study groups with separately instrumented model-usage, editor-activity, and continuous-integration signals. This paper describes the system and proposes a controlled evaluation of its event-capture completeness and data-minimization properties. The planned evaluation will compare independently recorded expected events with stored records, measure missing, duplicate, delayed, and rejected events, and audit test payloads for prompts and source text. No runtime results are reported. The study will not infer AI authorship from code or claim that AI assistance caused changes in productivity or software quality.
+Empirical studies of AI-assisted software development need to distinguish observed tool use from assumptions about how code was authored. Pull-request metadata alone does not show whether a coding assistant contributed, which model was used, or how an editor was used. Assist Ledger is a developer analytics system that combines explicitly declared pull-request study groups with separately instrumented model-usage, editor-activity, and continuous-integration signals. This paper describes the system and proposes a controlled evaluation of event-capture completeness, data minimization, and model API cost accounting. The planned evaluation will compare expected events with stored records, measure missing, duplicate, delayed, and rejected events, audit test payloads for prompts and source text, and distinguish local inference from paid provider API use. No runtime results are reported. The study will not infer AI authorship from code or claim that AI assistance caused changes in productivity or software quality.
 
 ## 1. Introduction
 
@@ -19,6 +19,7 @@ This paper contributes a description of Assist Ledger’s data flow and a protoc
 - **RQ1 — Capture completeness:** For each supported source, what proportion of expected events are stored correctly?
 - **RQ2 — Data minimization:** Do the tested outbound telemetry payloads and stored records omit prompts, generated answers, and source-file contents?
 - **RQ3 — Operational quality:** What event delays, duplicate rates, validation failures, and missing-field rates occur in controlled trials?
+- **RQ4 — Cost accounting:** For cloud-model calls, how closely do event-level cost estimates based on provider/model usage and the provider’s dated rate card match billing records when those records are available? How does this differ from local Ollama, which has no per-token API fee?
 
 ## 2. Related work
 
@@ -48,11 +49,13 @@ flowchart LR
   User[Signed-in researcher]
   GH[GitHub pull requests]
   Ollama[Local Ollama / RAG]
+  Cloud[Future cloud models\nOpenAI · Claude · others]
   Cursor[Cursor edit hooks]
   Actions[GitHub Actions CI]
 
   Import[import-github-repository]
   Model[record-model-usage]
+  Cost[Planned provider adapter\n+ dated rate-based cost estimate]
   Edit[record-cursor-activity]
   CI[record-ci-run]
 
@@ -68,6 +71,8 @@ flowchart LR
   Import <--> GH
   Import --> PR
   Ollama --> Model --> MU
+  Cloud -. future integration .-> Cost
+  Cost -. provider usage metadata .-> Model
   Cursor --> Edit --> CA
   Actions --> CI --> CR
   PR --> DB
@@ -82,7 +87,9 @@ GitHub PR import is initiated on demand from the signed-in dashboard. Model, Cur
 
 ### 3.2 Signals recorded
 
-The model-usage endpoint accepts repository, optional PR number, provider, model, prompt/completion token counts, and optional latency. It stores usage metadata, not prompt text or generated answers. For local Ollama usage, the endpoint sets estimated API cost to zero and does not estimate energy cost. The Cursor endpoint records source, edit count, changed-character count, and optional model/conversation/generation identifiers. The CI endpoint records workflow ID/name, conclusion, duration, completion time, URL, and associated PR numbers. One workflow run may map to multiple PR-associated rows.
+The model-usage endpoint accepts repository, optional PR number, provider, model, prompt/completion token counts, and optional latency. It stores usage metadata, not prompt text or generated answers. The current RAG integration uses local Ollama, so its per-token provider API fee is zero; electricity and hardware costs are not estimated. The code also currently writes `estimated_cost_usd = 0` for every model-usage row. Therefore, cloud-model cost accounting is **not implemented**, even though the endpoint accepts a provider name. If OpenAI, Claude, or another paid API is added, the current zero-cost behavior would under-report cost and must be replaced before collecting cloud-model data.
+
+The planned extension will record provider, model, input/output and any separately billed cached or tool tokens, request time, and the dated price source used. For each cloud request, estimated USD cost will be computed from those usage quantities and the provider/model rates effective at that time. Where provider billing exports are available, estimates will be compared with billed totals; otherwise results will be labeled estimates, not actual charges. Provider pricing varies by model and usage category, so the rate-card version and effective date must be retained. The Cursor endpoint records source, edit count, changed-character count, and optional model/conversation/generation identifiers. The CI endpoint records workflow ID/name, conclusion, duration, completion time, URL, and associated PR numbers. One workflow run may map to multiple PR-associated rows.
 
 These fields describe the inspected implementation. They do not prove what every deployed client, proxy, server log, or configuration transmits. That claim requires the payload audit described in Section 4.
 
@@ -96,7 +103,7 @@ The study protocol defines `assist-ledger:ai-assisted` and `assist-ledger:human-
 
 We will run a prospective, controlled data-quality evaluation using a dedicated test repository and account. Before the main run, we will freeze the code commit and deployed configuration, conduct a small pilot, define the final trial counts and event-matching rules, and record the protocol. Pilot observations will be kept separate unless the final protocol states otherwise. Simulation/demo records will never be included.
 
-For each supported source—GitHub import, local Ollama/RAG usage, Cursor hooks, and GitHub Actions—an independent trial ledger will record each expected event before submission. Trials will include successful, malformed, and retried submissions. After each trial, we will compare expected events with stored rows and record response status, required fields, and timestamps. We will define event identity separately for each source; for CI, the unit is a workflow-run/PR pair, not an independent workflow execution for every row.
+For each supported source—GitHub import, local Ollama/RAG usage, Cursor hooks, and GitHub Actions—an independent trial ledger will record each expected event before submission. Trials will include successful, malformed, and retried submissions. If cloud providers are added, the cloud-model trials will begin only after a cost estimator replaces the current hardcoded zero and records a dated price source. After each trial, we will compare expected events with stored rows and record response status, required fields, and timestamps. We will define event identity separately for each source; for CI, the unit is a workflow-run/PR pair, not an independent workflow execution for every row.
 
 **Figure 2. Planned evaluation workflow.** The event-capture analysis and payload-canary audit are separate tracks. Neither has been run yet.
 
@@ -112,8 +119,12 @@ flowchart LR
   CI[GitHub Actions]
   Capture[Record responses and stored rows]
   Compare[Match expected events to stored events]
-  Metrics[Calculate completeness, duplicates, delays, and failures]
+  Metrics[Calculate completeness, duplicates, delays, failures, and cost]
   Results[Report counts and missingness]
+  LocalCost[Ollama API fee = 0\nenergy cost excluded]
+  Rates[Record provider/model rate\nand effective date]
+  CloudCost[Estimate cloud API cost\nfrom token usage]
+  Billing[Compare with billing export\nwhen available]
   Canary[Send test-only canary strings]
   Inspect[Inspect payloads, database rows, and available logs]
   Privacy[Report bounded data-minimization findings]
@@ -125,11 +136,13 @@ flowchart LR
   Sources --> CI --> Capture
   Capture --> Compare --> Metrics --> Results
   Run --> Canary --> Inspect --> Privacy
+  Run --> LocalCost --> Metrics
+  Run --> Rates --> CloudCost --> Billing --> Metrics
 ```
 
 ### 4.2 Measures and analysis
 
-For each source, we will report expected, received, and valid event counts; capture completeness (valid received events divided by expected events); missing, duplicate, rejected, malformed, and incomplete records; and source-to-storage delay when comparable timestamps are available. We will report counts, proportions, medians, and ranges with denominators and missingness. We will not impute missing events or substitute demo data.
+For each source, we will report expected, received, and valid event counts; capture completeness (valid received events divided by expected events); missing, duplicate, rejected, malformed, and incomplete records; and source-to-storage delay when comparable timestamps are available. For local Ollama we will report a zero provider API fee per call and explicitly exclude electricity and hardware costs. For cloud models we will report estimated provider API cost per call and aggregated by task/PR, using the provider, model, token categories, rate-card source, and effective date. When rates are quoted per million tokens, the basic estimate is `(input_tokens × input_rate + output_tokens × output_rate) / 1,000,000`; cached-input tokens and billed tool units will use their own rates when the provider reports them. If billing exports are available, we will report the difference between estimated and billed amounts; without them, we will describe the values as rate-based estimates only. Provider-specific pricing categories will be included only when the provider reports the necessary usage fields. We will report counts, proportions, medians, and ranges with denominators and missingness. We will not impute missing events or substitute demo data.
 
 Any PR-level summary will be optional and exploratory. It will use only explicitly labeled records, report group sizes and exclusions first, and use descriptive statistics. Such comparisons cannot establish a causal effect because task size, contributor experience, review practices, repository changes, and CI configuration may differ between PRs.
 
@@ -139,23 +152,25 @@ We will use unique canary strings in test-only prompts and source text, then ins
 
 ## 5. Results and current evidence
 
-**Runtime evaluation results: not yet measured.** Repository inspection confirms that the described dashboard, imports, Edge Functions, local proxy/hooks, CI workflow, and migrations are present. It does not establish capture completeness, event latency, duplicate rates, or the result of a payload audit. These results will be added only after the controlled evaluation is run.
+**Runtime evaluation results: not yet measured.** Repository inspection confirms that the described dashboard, imports, Edge Functions, local proxy/hooks, CI workflow, and migrations are present. It does not establish capture completeness, event latency, duplicate rates, payload-audit outcomes, or cloud API costs. Current code assigns zero estimated cost to all model-usage rows; cloud cost estimates require implementation before that part of the evaluation. These results will be added only after the controlled evaluation is run.
 
 ## 6. Limitations and ethics
 
-This is a single-project system and the planned controlled evaluation may not generalize to other repositories, editors, models, or teams. Study labels are self-declarations rather than ground truth. Instrumentation can miss events and may behave differently across local and deployed configurations. A canary audit covers only the tested data paths. PR-level metrics are confounded by task and team differences and will not support causal claims.
+This is a single-project system and the planned controlled evaluation may not generalize to other repositories, editors, models, or teams. Study labels are self-declarations rather than ground truth. Instrumentation can miss events and may behave differently across local and deployed configurations. A canary audit covers only the tested data paths. Rate-based API costs are estimates unless reconciled with provider billing exports, and may omit pricing adjustments or usage categories that were not recorded. Local Ollama’s zero API fee does not mean zero electricity or hardware cost. PR-level metrics are confounded by task and team differences and will not support causal claims.
 
 Before involving other people, we will obtain appropriate consent and check applicable institutional requirements. Study exports will exclude secrets, prompt contents, source code, and unnecessary account identifiers. The code version, configuration, de-identified event ledger, analysis scripts, and protocol deviations will be documented where feasible.
 
 ## 7. Conclusion
 
-Assist Ledger provides an inspectable way to combine explicitly declared PR groups with separate model, editor, and CI signals. This paper specifies how to evaluate whether those signals are captured reliably and whether the tested telemetry follows the project’s data-minimization design. The system’s empirical performance remains unknown until that evaluation is run. The paper makes no claim that AI assistance caused productivity or quality changes.
+Assist Ledger provides an inspectable way to combine explicitly declared PR groups with separate model, editor, and CI signals. This paper specifies how to evaluate event capture, data minimization, and the distinction between local inference and paid cloud API usage. The system’s empirical performance and cloud cost-accounting accuracy remain unknown until the required implementation and evaluation are completed. The paper makes no claim that AI assistance caused productivity or quality changes.
 
 ## References
 
 1. Sida Peng, Eirini Kalliamvakou, Peter Cihon, and Mert Demirer. “The Impact of AI on Developer Productivity: Evidence from GitHub Copilot.” 2023. [arXiv:2302.06590](https://arxiv.org/abs/2302.06590).
 2. Fangchen Song, Ashish Agarwal, and Wen Wen. “The Impact of Generative AI on Collaborative Open-Source Software Development: Evidence from GitHub Copilot.” 2024. [arXiv:2410.02091](https://arxiv.org/abs/2410.02091).
 3. Charlotte Brandebusemeyer, Tobias Schimmer, and Bert Arnrich. “Developers’ Experience with Generative AI—First Insights from an Empirical Mixed-Methods Field Study.” 2025. [arXiv:2512.19926](https://arxiv.org/abs/2512.19926).
+4. OpenAI. “API Pricing.” Provider rates are time-sensitive and must be recorded with an effective date. [OpenAI API pricing](https://developers.openai.com/api/docs/pricing).
+5. Anthropic. “Claude API pricing.” Provider rates are time-sensitive and must be recorded with an effective date. [Anthropic pricing](https://www.anthropic.com/pricing#api).
 
 ## Project sources
 
