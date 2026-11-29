@@ -94,32 +94,6 @@ The planned extension will record provider, model, request time, input/output to
 
 These fields describe the inspected implementation. They do not prove what every deployed client, proxy, server log, or configuration transmits. That claim requires the payload audit described in Section 4.
 
-**Figure 3. Planned provider usage normalization.** Each provider adapter parses that provider’s returned usage fields into a shared event schema. Unavailable categories remain unknown; prompts and generated answers are not needed for the cost estimate.
-
-```mermaid
-%%{init: {"theme":"dark"}}%%
-flowchart TB
-  OpenAI[OpenAI<br/>response usage]
-  Claude[Claude<br/>response usage]
-  Kimi[Kimi<br/>response usage]
-  Other[Other provider<br/>response usage]
-  Adapter[Provider-specific parser]
-  Normalize[Normalize reported usage]
-  Event[Shared model-usage event]
-  Fields[Provider · model · timestamp<br/>Input · output · cached tokens<br/>Latency · request status]
-  Unknown[Missing category stays unknown]
-  Store[(model_usage record)]
-
-  OpenAI --> Adapter
-  Claude --> Adapter
-  Kimi --> Adapter
-  Other --> Adapter
-  Adapter --> Normalize --> Event
-  Event --> Fields --> Store
-  Normalize -. no usage field .-> Unknown
-  Unknown --> Event
-```
-
 ### 3.3 Study labels and known validation gap
 
 The study protocol defines `assist-ledger:ai-assisted` and `assist-ledger:human-only`, and requires exactly one label for a study PR. Unlabelled PRs remain ungrouped. The importer currently checks the AI-assisted label first; when both labels are present, it assigns the PR to the AI-assisted group rather than rejecting or flagging the conflict. The public repository’s PR #2 currently has both labels. This record must be corrected or excluded, and the importer should reject or flag conflicting labels before any group comparison.
