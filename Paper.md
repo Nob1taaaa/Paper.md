@@ -59,10 +59,10 @@ flowchart LR
   subgraph Ingestion[Ingestion]
     direction TB
     Import[PR importer]
-    Model[Model usage endpoint]
-    Adapter[Planned provider adapters<br/>usage parser + dated rates]
-    Edit[Cursor activity endpoint]
-    CI[CI telemetry endpoint]
+    Model[Model usage<br/>endpoint]
+    Adapter[Planned provider adapters<br/>usage parser<br/>dated provider rates]
+    Edit[Cursor activity<br/>endpoint]
+    CI[CI telemetry<br/>endpoint]
   end
 
   subgraph Storage[Supabase tables]
@@ -74,8 +74,8 @@ flowchart LR
   end
 
   DB[(Supabase<br/>row-level security)]
-  Dashboard[React dashboard<br/>Pulse · Benchmark · Study Report]
-  Demo[Simulation / demo data]
+  Dashboard[React dashboard<br/>Pulse · Benchmark<br/>Study Report]
+  Demo[Simulation /<br/>demo data]
   User[Researcher]
 
   GH <--> Import --> PR
@@ -155,21 +155,21 @@ flowchart LR
   Claude[Anthropic Claude API]
   Kimi[Moonshot AI Kimi API]
   Other[Other configured provider]
-  Usage[Capture provider/model usage\ninput · output · cached categories]
-  RateCard[Apply dated provider/model rate card]
+  Usage[Capture provider/model usage<br/>input · output · cached categories]
+  RateCard[Apply dated<br/>provider/model rate card]
   Cursor[Cursor hooks]
   CI[GitHub Actions]
-  Capture[Record responses and stored rows]
-  Compare[Match expected events to stored events]
-  Metrics[Calculate completeness, duplicates, delays, failures, and cost]
-  Results[Report counts and missingness]
-  LocalCost[Ollama API fee = 0\nenergy cost excluded]
-  Rates[Record provider/model rate\nand effective date]
-  CloudCost[Estimate cloud API cost\nfrom token usage]
-  Billing[Compare with billing export\nwhen available]
-  Canary[Send test-only canary strings]
-  Inspect[Inspect payloads, database rows, and available logs]
-  Privacy[Report bounded data-minimization findings]
+  Capture[Record responses<br/>and stored rows]
+  Compare[Match expected events<br/>to stored events]
+  Metrics[Calculate completeness,<br/>duplicates, delays, failures,<br/>and cost]
+  Results[Report counts<br/>and missingness]
+  LocalCost[Ollama API fee = 0<br/>energy cost excluded]
+  Rates[Record provider/model rate<br/>and effective date]
+  CloudCost[Estimate cloud API cost<br/>from token usage]
+  Billing[Compare with billing export<br/>when available]
+  Canary[Send test-only<br/>canary strings]
+  Inspect[Inspect payloads,<br/>database rows, and logs]
+  Privacy[Report bounded<br/>data-minimization findings]
 
   Freeze --> Protocol --> Run --> Sources
   Sources --> GH --> Capture
