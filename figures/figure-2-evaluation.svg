@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 820" role="img" aria-labelledby="title desc">
+  <title id="title">Planned evaluation workflow</title>
+  <desc id="desc">Freeze the code and configuration, define trial cases, run source trials, capture events, compare with expected events, and report metrics. A separate canary audit checks payloads and stored records.</desc>
+  <defs><marker id="a" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="12" markerHeight="12" orient="auto"><path d="M1 1L11 6 1 11Z" fill="#8ba3c7"/></marker><style>
+    text{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;fill:#eef3ff}.bg{fill:#0b1020}.card{fill:#141e31;stroke:#334765;stroke-width:2}.step{fill:#1a2740;stroke:#526a9d;stroke-width:2}.privacy{fill:#182c2b;stroke:#43877a;stroke-width:2}.title{font-size:34px;font-weight:700}.sub{font-size:18px;fill:#9aabc5}.label{font-size:15px;font-weight:700;letter-spacing:2px;fill:#9aabc5}.head{font-size:21px;font-weight:650}.body{font-size:17px;fill:#b9c7dc}.small{font-size:15px;fill:#9aabc5}.edge{fill:none;stroke:#8ba3c7;stroke-width:3;marker-end:url(#a)}
+  </style></defs>
+  <rect class="bg" width="1600" height="820" rx="28"/><text x="64" y="76" class="title">Planned evaluation workflow</text><text x="64" y="110" class="sub">Run controlled data-quality trials; keep the privacy audit as a separate evidence track.</text>
+  <text x="64" y="164" class="label">CAPTURE AND ANALYSIS</text>
+  <g class="step">
+    <rect x="64" y="198" width="210" height="156" rx="18"/><circle cx="98" cy="234" r="18" fill="#5674b5"/><text x="92" y="241" class="head">1</text><text x="92" y="286" class="head">Freeze</text><text x="92" y="318" class="body">Code · config</text>
+    <rect x="318" y="198" width="210" height="156" rx="18"/><circle cx="352" cy="234" r="18" fill="#5674b5"/><text x="346" y="241" class="head">2</text><text x="346" y="286" class="head">Define cases</text><text x="346" y="318" class="body">Expected events</text>
+    <rect x="572" y="198" width="210" height="156" rx="18"/><circle cx="606" cy="234" r="18" fill="#5674b5"/><text x="600" y="241" class="head">3</text><text x="600" y="286" class="head">Run trials</text><text x="600" y="318" class="body">Supported sources</text>
+    <rect x="826" y="198" width="210" height="156" rx="18"/><circle cx="860" cy="234" r="18" fill="#5674b5"/><text x="854" y="241" class="head">4</text><text x="854" y="286" class="head">Capture</text><text x="854" y="318" class="body">Events · responses</text>
+    <rect x="1080" y="198" width="210" height="156" rx="18"/><circle cx="1114" cy="234" r="18" fill="#5674b5"/><text x="1108" y="241" class="head">5</text><text x="1108" y="286" class="head">Compare</text><text x="1108" y="318" class="body">Expected / stored</text>
+    <rect x="1334" y="198" width="210" height="156" rx="18"/><circle cx="1368" cy="234" r="18" fill="#5674b5"/><text x="1362" y="241" class="head">6</text><text x="1362" y="286" class="head">Report</text><text x="1362" y="318" class="body">Counts · delays</text>
+  </g>
+  <g class="edge"><path d="M274 276H306"/><path d="M528 276H560"/><path d="M782 276H814"/><path d="M1036 276H1068"/><path d="M1290 276H1322"/></g>
+  <rect x="64" y="414" width="1472" height="150" rx="20" class="card"/><text x="96" y="454" class="label">SOURCE TRIALS</text>
+  <rect x="96" y="478" width="290" height="58" rx="13" fill="#14253a" stroke="#3e6686" stroke-width="2"/><text x="120" y="514" class="head">GitHub · Ollama</text>
+  <rect x="412" y="478" width="290" height="58" rx="13" fill="#14253a" stroke="#3e6686" stroke-width="2"/><text x="436" y="514" class="head">Cursor · GitHub Actions</text>
+  <rect x="728" y="478" width="290" height="58" rx="13" fill="#251f30" stroke="#94724c" stroke-width="2"/><text x="752" y="514" class="head">Cloud providers · future</text>
+  <text x="1060" y="500" class="body">Only after adapters exist.</text><text x="1060" y="528" class="small">Keep demo data out of all trials.</text>
+  <rect x="64" y="610" width="1472" height="142" rx="20" class="privacy"/><text x="96" y="650" class="label" fill="#82cbb9">SEPARATE PRIVACY TRACK</text><text x="96" y="696" class="head">Insert unique canary strings</text><path d="M420 685H490" class="edge"/><text x="516" y="696" class="head">Inspect payloads, function inputs, rows, and available logs</text><path d="M1136 685H1205" class="edge"/><text x="1230" y="677" class="head">Report bounded</text><text x="1230" y="707" class="body">audit findings</text>
+  <text x="64" y="790" class="small">Planned protocol only · no controlled trial or canary audit has been run.</text>
+</svg>
