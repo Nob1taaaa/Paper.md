@@ -97,6 +97,31 @@ The planned extension will record provider, model, request time, input/output to
 
 These fields describe the inspected implementation. They do not prove what every deployed client, proxy, server log, or configuration transmits. That claim requires the payload audit described in Section 4.
 
+**Figure 3. Planned provider usage normalization.** Each provider adapter parses that provider’s returned usage fields into a shared event schema. Unavailable categories remain unknown; prompts and generated answers are not needed for the cost estimate.
+
+```mermaid
+flowchart LR
+  OpenAI[OpenAI response usage]
+  Claude[Claude response usage]
+  Kimi[Kimi response usage]
+  Other[Other configured API response]
+  Adapter[Provider-specific parser]
+  Normalize[Normalize reported usage]
+  Event[Shared model-usage event]
+  Fields[Provider · model · timestamp\ninput · output · cached tokens\nlatency · request status]
+  Unknown[Missing category stays unknown]
+  Store[(model_usage record)]
+
+  OpenAI --> Adapter
+  Claude --> Adapter
+  Kimi --> Adapter
+  Other --> Adapter
+  Adapter --> Normalize --> Event
+  Event --> Fields --> Store
+  Normalize -. no usage field .-> Unknown
+  Unknown --> Event
+```
+
 ### 3.3 Study labels and known validation gap
 
 The study protocol defines `assist-ledger:ai-assisted` and `assist-ledger:human-only`, and requires exactly one label for a study PR. Unlabelled PRs remain ungrouped. The importer currently checks the AI-assisted label first; when both labels are present, it assigns the PR to the AI-assisted group rather than rejecting or flagging the conflict. The public repository’s PR #2 currently has both labels. This record must be corrected or excluded, and the importer should reject or flag conflicting labels before any group comparison.
@@ -159,6 +184,29 @@ flowchart LR
 ### 4.2 Measures and analysis
 
 For each source and cloud provider/model pair, we will report expected, received, and valid event counts; token-usage capture completeness; missing, duplicate, rejected, malformed, and incomplete records; and source-to-storage delay when comparable timestamps are available. For local Ollama we will report a zero provider API fee per call and explicitly exclude electricity and hardware costs. For OpenAI, Claude, Kimi, and each other configured cloud model, we will report input/output and provider-reported separately billed token categories, estimated API cost per call and aggregated by task/PR, the rate-card source, and its effective date. For rates quoted per million tokens, the basic estimate is `(input_tokens × input_rate + output_tokens × output_rate) / 1,000,000`; cached-input, reasoning, or other categories will be added only according to the provider’s pricing rules and returned usage fields. If billing exports are available, we will report estimate-to-bill differences for matching account and time periods; without them, values remain rate-based estimates. Missing usage will be reported as missing, never as zero. We will report counts, proportions, medians, and ranges with denominators and missingness. We will not impute missing events or substitute demo data.
+
+**Figure 4. Planned cost measurement paths.** Local Ollama has no provider API invoice; cloud values are estimates based on provider/model usage and dated rates, with billing exports used for reconciliation when available.
+
+```mermaid
+flowchart TB
+  Local[Local Ollama request]
+  Cloud[Cloud API request\nOpenAI · Claude · Kimi · others]
+  LocalUsage[Capture local token usage\nwhen available]
+  LocalFee[Provider API fee = $0\nenergy/hardware excluded]
+  CloudUsage[Capture provider-reported\ninput/output token categories]
+  Price[Look up provider + model\nrate effective at request time]
+  Estimate[Calculate per-call API\ncost estimate]
+  Aggregate[Aggregate by task / PR\nand reporting period]
+  Billing[Optional provider billing export]
+  Compare[Compare estimate with bill\nfor matching account and period]
+  Report[Report local API fee and\ncloud estimates separately]
+
+  Local --> LocalUsage --> LocalFee --> Report
+  Cloud --> CloudUsage --> Estimate
+  Price --> Estimate --> Aggregate --> Report
+  Aggregate --> Compare
+  Billing --> Compare --> Report
+```
 
 Any PR-level summary will be optional and exploratory. It will use only explicitly labeled records, report group sizes and exclusions first, and use descriptive statistics. Such comparisons cannot establish a causal effect because task size, contributor experience, review practices, repository changes, and CI configuration may differ between PRs.
 
