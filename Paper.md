@@ -41,6 +41,45 @@ Assist Ledger has four connected components:
 3. **GitHub pull-request import:** `import-github-repository` uses the signed-in user’s session to request up to 100 pull requests and stores returned PR facts and recognized study labels. Import is initiated from the dashboard; the repository does not currently document a deployed webhook receiver.
 4. **Local and CI instrumentation:** A Python loopback proxy forwards local Ollama requests and extracts usage metadata. Cursor hooks report edit counts and character deltas. A GitHub Actions workflow reports completed CI workflow metadata associated with pull requests.
 
+**Figure 1. Assist Ledger live telemetry architecture.** Each live source uses its own ingestion path and table. Simulation/demo data is displayed separately and is not part of the study dataset.
+
+```mermaid
+flowchart LR
+  User[Signed-in researcher]
+  GH[GitHub pull requests]
+  Ollama[Local Ollama / RAG]
+  Cursor[Cursor edit hooks]
+  Actions[GitHub Actions CI]
+
+  Import[import-github-repository]
+  Model[record-model-usage]
+  Edit[record-cursor-activity]
+  CI[record-ci-run]
+
+  PR[(pull_requests)]
+  MU[(model_usage)]
+  CA[(cursor_activity)]
+  CR[(ci_runs)]
+  DB[(Supabase + row-level security)]
+  Dashboard[React dashboard\nPulse · Benchmark · Study Report]
+  Demo[Simulation / demo stream]
+
+  User --> Import
+  Import <--> GH
+  Import --> PR
+  Ollama --> Model --> MU
+  Cursor --> Edit --> CA
+  Actions --> CI --> CR
+  PR --> DB
+  MU --> DB
+  CA --> DB
+  CR --> DB
+  DB --> Dashboard
+  Demo -. separate, labeled .-> Dashboard
+```
+
+GitHub PR import is initiated on demand from the signed-in dashboard. Model, Cursor, and CI telemetry use their corresponding ingestion functions. The diagram summarizes the repository implementation; it does not imply that every deployment is configured or that any telemetry has passed the planned evaluation.
+
 ### 3.2 Signals recorded
 
 The model-usage endpoint accepts repository, optional PR number, provider, model, prompt/completion token counts, and optional latency. It stores usage metadata, not prompt text or generated answers. For local Ollama usage, the endpoint sets estimated API cost to zero and does not estimate energy cost. The Cursor endpoint records source, edit count, changed-character count, and optional model/conversation/generation identifiers. The CI endpoint records workflow ID/name, conclusion, duration, completion time, URL, and associated PR numbers. One workflow run may map to multiple PR-associated rows.
