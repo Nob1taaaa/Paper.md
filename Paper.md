@@ -44,6 +44,10 @@ Assist Ledger has four connected components:
 
 **Figure 1. Assist Ledger live telemetry architecture.** Each source uses its own ingestion path and table. Cloud-model support is planned; simulation/demo data is separate from study data.
 
+<img src="figures/figure-1-architecture.svg" alt="Assist Ledger live telemetry architecture" width="100%" />
+
+<details><summary>View editable Mermaid source</summary>
+
 ```mermaid
 %%{init: {"theme":"dark"}}%%
 flowchart LR
@@ -84,6 +88,8 @@ flowchart LR
   Demo -. separate, labeled .-> Dashboard
 ```
 
+</details>
+
 GitHub PR import is initiated on demand from the signed-in dashboard. Model, Cursor, and CI telemetry use their corresponding ingestion functions. The diagram summarizes the repository implementation; it does not imply that every deployment is configured or that any telemetry has passed the planned evaluation.
 
 ### 3.2 Signals recorded
@@ -109,6 +115,10 @@ For each currently supported source—GitHub import, local Ollama/RAG usage, Cur
 The event-matching procedure must reflect the identifiers and write behavior present in the inspected schema. GitHub PR rows use repository and PR number as a unique key, and CI rows use repository, workflow-run ID, and PR number; both paths use upserts. Ollama model-usage rows are inserts without a request-event ID. Cursor rows are also inserts; conversation and generation identifiers are optional. Therefore, matching and retry tests for model and Cursor telemetry can be ambiguous when repeated calls share the same observed fields. Before reporting source-wide duplicate rates for these paths, the implementation should persist a unique client-generated event ID and use it as an idempotency key. If that change is not made, the evaluation will report ambiguous matches separately and limit duplicate claims to cases that can be identified unambiguously.
 
 **Figure 2. Planned evaluation workflow.** The event-capture analysis and payload-canary audit are separate tracks. Neither has been run yet.
+
+<img src="figures/figure-2-evaluation.svg" alt="Planned evaluation workflow" width="100%" />
+
+<details><summary>View editable Mermaid source</summary>
 
 ```mermaid
 %%{init: {"theme":"dark"}}%%
@@ -156,11 +166,17 @@ flowchart LR
   Run --> Rates --> RateCard --> CloudCost --> Billing --> Metrics
 ```
 
+</details>
+
 ### 4.2 Measures and analysis
 
 For each currently instrumented source, we will report expected, received, and valid event counts. Valid-event capture completeness is the number of unambiguously matched, schema-valid stored rows divided by valid expected submissions. Invalid-submission rejection rate is the number of invalid or malformed submissions receiving the expected rejection divided by all such submissions. We will report missing, ambiguous, confirmed duplicate, malformed, and incomplete records, plus source-to-storage delay where comparable timestamps are available. Retry outcomes will be reported separately from first-attempt capture. Because Ollama and Cursor events lack a required unique event ID in the current schema, ambiguous retries will not be counted as confirmed duplicates. For local Ollama we will report a zero provider API fee per call and explicitly exclude electricity and hardware costs. Cloud token capture and cost estimates are outside the present evaluation. If cloud adapters are implemented in future work, the estimate for rates quoted per million tokens is `(input_tokens × input_rate + output_tokens × output_rate) / 1,000,000`; cached-input, reasoning, or other categories will be added only according to the provider’s pricing rules and returned usage fields. Any provider estimate will be compared with billing exports only when matching account and time-period records are available; otherwise it will remain a rate-based estimate. Missing usage will be reported as missing, never as zero. We will report counts, proportions, medians, ranges, denominators, and missingness. We will not impute missing events or substitute demo data.
 
 **Figure 3. Planned cost measurement.** Local Ollama API fees are zero; cloud API costs are estimated from usage and model rates, then optionally checked against billing exports.
+
+<img src="figures/figure-3-cost.svg" alt="Local and cloud model cost measurement" width="100%" />
+
+<details><summary>View editable Mermaid source</summary>
 
 ```mermaid
 %%{init: {"theme":"dark","themeVariables":{"fontSize":"12px"}}}%%
@@ -180,6 +196,8 @@ flowchart TB
   LocalFee --> Report[Compare costs]
   BillCheck --> Report
 ```
+
+</details>
 
 Any PR-level summary will be optional and exploratory. It will use only explicitly labeled records, report group sizes and exclusions first, and use descriptive statistics. Such comparisons cannot establish a causal effect because task size, contributor experience, review practices, repository changes, and CI configuration may differ between PRs.
 
