@@ -48,24 +48,24 @@ Assist Ledger has four connected components:
 %%{init: {"theme":"dark"}}%%
 flowchart LR
   User[Signed-in researcher]
-  GH[GitHub pull requests]
+  GH[GitHub pull<br/>requests]
   Ollama[Local Ollama / RAG]
   Cloud[Future cloud APIs<br/>OpenAI · Claude · Kimi · others]
   Cursor[Cursor edit hooks]
-  Actions[GitHub Actions CI]
+  Actions[GitHub Actions<br/>CI]
 
-  Import[import-github-repository]
-  Model[record-model-usage]
-  Cost[Planned provider adapter<br/>+ dated rate-based cost estimate]
-  Edit[record-cursor-activity]
+  Import[import-github-<br/>repository]
+  Model[record-model-<br/>usage]
+  Cost[Planned provider adapter<br/>+ dated rate-based<br/>cost estimate]
+  Edit[record-cursor-<br/>activity]
   CI[record-ci-run]
 
   PR[(pull_requests)]
   MU[(model_usage)]
   CA[(cursor_activity)]
   CR[(ci_runs)]
-  DB[(Supabase + row-level security)]
-  Dashboard[React dashboard<br/>Pulse · Benchmark · Study Report]
+  DB[(Supabase +<br/>row-level security)]
+  Dashboard[React dashboard<br/>Pulse · Benchmark<br/>Study Report]
   Demo[Demo data]
 
   User --> Import
@@ -111,16 +111,16 @@ For each currently supported source—GitHub import, local Ollama/RAG usage, Cur
 ```mermaid
 %%{init: {"theme":"dark"}}%%
 flowchart LR
-  Freeze[Freeze code version and configuration]
-  Protocol[Define trial cases and expected events]
-  Run[Run controlled source trials]
+  Freeze[Freeze code version<br/>and configuration]
+  Protocol[Define trial cases<br/>and expected events]
+  Run[Run controlled<br/>source trials]
   Sources{Telemetry source}
   GH[GitHub import]
   Ollama[Ollama / RAG]
-  OpenAI[OpenAI API]
-  Claude[Anthropic Claude API]
-  Kimi[Moonshot AI Kimi API]
-  Other[Other configured provider]
+  OpenAI[OpenAI<br/>API]
+  Claude[Anthropic<br/>Claude API]
+  Kimi[Moonshot AI<br/>Kimi API]
+  Other[Other configured<br/>provider]
   Usage[Capture provider/model usage<br/>input · output · cached categories]
   RateCard[Apply dated<br/>provider/model rate card]
   Cursor[Cursor hooks]
@@ -172,7 +172,7 @@ flowchart TB
   Estimate[Calculate per-call API<br/>cost estimate]
   Aggregate[Aggregate by task, PR,<br/>and reporting period]
   Billing[Optional provider billing export]
-  Compare[Compare estimate with bill<br/>for matching account and period]
+  Compare[Compare estimate with bill<br/>for matching account<br/>and period]
   Report[Report local API fee and<br/>cloud estimates separately]
 
   Local --> LocalUsage --> LocalFee --> Report
