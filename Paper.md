@@ -174,7 +174,7 @@ For each currently instrumented source, we will report expected, received, and v
 
 **Figure 3. Planned cost measurement.** Local Ollama API fees are zero; cloud API costs are estimated from usage and model rates, then optionally checked against billing exports.
 
-<img src="https://mermaid.ink/svg/pako:eNp1UstuwjAQ_JWV1dxApb1UiiokSlsJlQoEqBebg5MsxMKPyHbUR5R_rxOHthx6sb2zs571eBuSmwJJSpKkEVr4FBpGfIkKGUkZKbg9MTIaoDduBc8kupALtIPRfiu-IvPmtvpgpG3bJGH6IM17XnLrYffANICrs6PlVQlLk3NJ-xVUEJb7Lg1QCIu5F0bDchORlZRccRq3PYzH01j8jEhn6wUcEOFq0pejLpi-kFlzUdC5NHURVdy_Mj2JrirUswWwejLJ7gLG6wLvM3s9fRFKnGETPLAutrIzJ9SO9hvUjh9xUNhwj46-dqJgu3PkPzkvVAjp3DgPOERDTbzsgtcHD0LKeYn5KfTXNR08ywIEeYddvvxsTV-3wcpYH6RUxS1CHiSjAT8X_qGREVFoVTAsDEHTsX7_H84DwHQbeLz2Zvupc5J6W-OI1FURWn0UPJiuIth-Ay8qxzc?theme=dark" alt="Local and cloud model cost measurement" width="100%" />
+<img src="https://mermaid.ink/svg/pako:eNp1UstqwzAQ_JVF1LeEpr0UTAmkaQuhKQlJ6EXKQbY3sYgeRpLpw_jfK1tO2xx6kbSjWc1o2IbkpkCSkiRphBY-hYYRX6JCRlJGCm5PjIwG6I1bwTOJLtwF2sFovxVfkXlzW30w0rZtkjB9kOY9L7n1sHtgGsDV2dHyqoSlybmk_QoqCMt9dw1QCIu5F0bDchORlZRccRq3PYzH09j8jEhn6wUcEOFq0rejLpi-kFlzUdC5NHURVdy_Mj2JrirUswWwejLJ7gLG6wLvM3s9fRFKnGETMrAuWtmZE2pH-w1qx484KGy4R0dfO1Gw3Tnyn5wXKpR0bpwHHKqhJz52weuLByHlvMT8FPx1prnsPWUBhrzDL39_jqfv3WBlrA9yquIWIQ-yMYSfR__QyIgotCqEFgah6Vi_MwDnIWC6DTxee7P91DlJva1xROqqCHYfBQ_Bqwi231ECyJQ?theme=dark" alt="Local and cloud model cost measurement" width="100%" />
 
 <details><summary>View editable Mermaid source</summary>
 
@@ -190,7 +190,7 @@ flowchart TB
     direction LR
     Cloud[OpenAI · Claude<br/>Kimi · others] --> Tokens[Token usage]
     Rates[Model rates] --> Estimate[Cost estimate]
-    Tokens --> Estimate --> BillCheck[Optional bill check]
+    Tokens --> Estimate --> BillCheck[Optional<br/>bill check]
   end
 
   LocalFee --> Report[Compare costs]
