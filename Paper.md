@@ -47,25 +47,25 @@ Assist Ledger has four connected components:
 ```mermaid
 %%{init: {"theme":"dark"}}%%
 flowchart LR
-  User[Signed-in researcher]
-  GH[GitHub pull<br/>requests]
-  Ollama[Local Ollama / RAG]
-  Cloud[Future cloud APIs<br/>OpenAI · Claude · Kimi · others]
-  Cursor[Cursor edit hooks]
-  Actions[GitHub Actions<br/>CI]
+  User[Researcher]
+  GH[GitHub PRs]
+  Ollama[Ollama / RAG]
+  Cloud[Cloud APIs planned<br/>OpenAI · Claude · Kimi]
+  Cursor[Cursor hooks]
+  Actions[GitHub CI]
 
-  Import[import-github-<br/>repository]
-  Model[record-model-<br/>usage]
-  Cost[Planned provider adapter<br/>+ dated rate-based<br/>cost estimate]
-  Edit[record-cursor-<br/>activity]
-  CI[record-ci-run]
+  Import[PR import]
+  Model[Model usage]
+  Cost[Provider adapter<br/>+ rate card]
+  Edit[Cursor activity]
+  CI[CI ingest]
 
   PR[(pull_requests)]
   MU[(model_usage)]
   CA[(cursor_activity)]
   CR[(ci_runs)]
-  DB[(Supabase +<br/>row-level security)]
-  Dashboard[React dashboard<br/>Pulse · Benchmark<br/>Study Report]
+  DB[(Supabase + RLS)]
+  Dashboard[Dashboard<br/>Pulse · Benchmark · Report]
   Demo[Demo data]
 
   User --> Import
@@ -111,31 +111,31 @@ For each currently supported source—GitHub import, local Ollama/RAG usage, Cur
 ```mermaid
 %%{init: {"theme":"dark"}}%%
 flowchart LR
-  Freeze[Freeze code version<br/>and configuration]
-  Protocol[Define trial cases<br/>and expected events]
-  Run[Run controlled<br/>source trials]
-  Sources{Telemetry source}
+  Freeze[Freeze version / config]
+  Protocol[Define trial cases]
+  Run[Run source trials]
+  Sources{Source}
   GH[GitHub import]
   Ollama[Ollama / RAG]
   OpenAI[OpenAI<br/>API]
   Claude[Anthropic<br/>Claude API]
   Kimi[Moonshot AI<br/>Kimi API]
   Other[Other configured<br/>provider]
-  Usage[Capture provider/model usage<br/>input · output · cached categories]
-  RateCard[Apply dated<br/>provider/model rate card]
+  Usage[Capture token usage]
+  RateCard[Apply dated rate card]
   Cursor[Cursor hooks]
   CI[GitHub Actions]
-  Capture[Record responses<br/>and stored rows]
-  Compare[Match expected events<br/>to stored events]
-  Metrics[Calculate completeness,<br/>duplicates, delays, failures,<br/>and cost]
-  Results[Report counts<br/>and missingness]
-  LocalCost[Ollama API fee = 0<br/>energy cost excluded]
-  Rates[Record provider/model rate<br/>and effective date]
-  CloudCost[Estimate cloud API cost<br/>from token usage]
-  Billing[Compare with billing export<br/>when available]
-  Canary[Send test-only<br/>canary strings]
-  Inspect[Inspect payloads,<br/>database rows, and logs]
-  Privacy[Report bounded<br/>data-minimization findings]
+  Capture[Record events]
+  Compare[Match expected / stored]
+  Metrics[Capture · delay · cost<br/>metrics]
+  Results[Report results]
+  LocalCost[Ollama API fee: $0<br/>energy excluded]
+  Rates[Provider rates + date]
+  CloudCost[Estimate API cost]
+  Billing[Provider bill]
+  Canary[Test canary strings]
+  Inspect[Inspect payloads / rows]
+  Privacy[Report privacy audit]
 
   Freeze --> Protocol --> Run --> Sources
   Sources --> GH --> Capture
@@ -158,22 +158,22 @@ flowchart LR
 
 For each source and cloud provider/model pair, we will report expected, received, and valid event counts; token-usage capture completeness; missing, duplicate, rejected, malformed, and incomplete records; and source-to-storage delay when comparable timestamps are available. For local Ollama we will report a zero provider API fee per call and explicitly exclude electricity and hardware costs. For OpenAI, Claude, Kimi, and each other configured cloud model, we will report input/output and provider-reported separately billed token categories, estimated API cost per call and aggregated by task/PR, the rate-card source, and its effective date. For rates quoted per million tokens, the basic estimate is `(input_tokens × input_rate + output_tokens × output_rate) / 1,000,000`; cached-input, reasoning, or other categories will be added only according to the provider’s pricing rules and returned usage fields. If billing exports are available, we will report estimate-to-bill differences for matching account and time periods; without them, values remain rate-based estimates. Missing usage will be reported as missing, never as zero. We will report counts, proportions, medians, and ranges with denominators and missingness. We will not impute missing events or substitute demo data.
 
-**Figure 4. Planned cost measurement paths.** Local Ollama has no provider API invoice; cloud values are estimates based on provider/model usage and dated rates, with billing exports used for reconciliation when available.
+**Figure 3. Planned cost measurement paths.** Local Ollama has no provider API invoice; cloud values are estimates based on provider/model usage and dated rates, with billing exports used for reconciliation when available.
 
 ```mermaid
 %%{init: {"theme":"dark"}}%%
 flowchart TB
-  Local[Local Ollama request]
-  Cloud[Cloud API request<br/>OpenAI · Claude · Kimi · others]
-  LocalUsage[Capture local token usage<br/>when available]
-  LocalFee[Provider API fee = $0<br/>Energy and hardware excluded]
-  CloudUsage[Capture provider-reported<br/>input and output tokens]
-  Price[Look up provider and model rate<br/>effective at request time]
-  Estimate[Calculate per-call API<br/>cost estimate]
-  Aggregate[Aggregate by task, PR,<br/>and reporting period]
-  Billing[Optional provider billing export]
-  Compare[Compare estimate with bill<br/>for matching account<br/>and period]
-  Report[Report local API fee and<br/>cloud estimates separately]
+  Local[Local Ollama]
+  Cloud[Cloud APIs<br/>OpenAI · Claude · Kimi]
+  LocalUsage[Capture local tokens]
+  LocalFee[API fee: $0<br/>energy excluded]
+  CloudUsage[Capture input / output tokens]
+  Price[Provider rate at request date]
+  Estimate[Estimate call cost]
+  Aggregate[Aggregate by task / PR]
+  Billing[Provider billing export]
+  Compare[Compare estimate to bill]
+  Report[Report local / cloud costs]
 
   Local --> LocalUsage --> LocalFee --> Report
   Cloud --> CloudUsage --> Estimate
