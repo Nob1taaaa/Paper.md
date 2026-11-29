@@ -19,7 +19,7 @@ This paper contributes a description of Assist Ledger’s data flow and a protoc
 - **RQ1 — Capture completeness:** For each supported source, what proportion of expected events are stored correctly?
 - **RQ2 — Data minimization:** Do the tested outbound telemetry payloads and stored records omit prompts, generated answers, and source-file contents?
 - **RQ3 — Operational quality:** What event delays, duplicate rates, validation failures, and missing-field rates occur in controlled trials?
-- **RQ4 — Cost accounting:** For cloud-model calls, how closely do event-level cost estimates based on provider/model usage and the provider’s dated rate card match billing records when those records are available? How does this differ from local Ollama, which has no per-token API fee?
+- **RQ4 — Cost and token accounting:** For OpenAI, Anthropic Claude, Moonshot AI Kimi, and other configured cloud providers, how completely can provider/model-specific input and output token usage be captured, and how closely do rate-card estimates match billing records when available? How does this compare with local Ollama, which has no per-token API fee?
 
 ## 2. Related work
 
@@ -49,13 +49,15 @@ flowchart LR
   User[Signed-in researcher]
   GH[GitHub pull requests]
   Ollama[Local Ollama / RAG]
-  Cloud[Future cloud models\nOpenAI · Claude · others]
+  Cloud[Future cloud APIs\nOpenAI · Claude · Kimi · others]
   Cursor[Cursor edit hooks]
   Actions[GitHub Actions CI]
 
   Import[import-github-repository]
   Model[record-model-usage]
-  Cost[Planned provider adapter\n+ dated rate-based cost estimate]
+  Adapter[Planned provider adapters\nOpenAI · Anthropic · Moonshot · compatible APIs]
+  Cost[Normalize usage\ninput/output/cached tokens]
+  Rate[Provider + model rate card\nwith effective dates]
   Edit[record-cursor-activity]
   CI[record-ci-run]
 
@@ -71,8 +73,10 @@ flowchart LR
   Import <--> GH
   Import --> PR
   Ollama --> Model --> MU
-  Cloud -. future integration .-> Cost
-  Cost -. provider usage metadata .-> Model
+  Cloud -. future integration .-> Adapter
+  Adapter -. response usage metadata .-> Cost
+  Rate --> Cost
+  Cost -. normalized usage + estimate .-> Model
   Cursor --> Edit --> CA
   Actions --> CI --> CR
   PR --> DB
@@ -87,9 +91,9 @@ GitHub PR import is initiated on demand from the signed-in dashboard. Model, Cur
 
 ### 3.2 Signals recorded
 
-The model-usage endpoint accepts repository, optional PR number, provider, model, prompt/completion token counts, and optional latency. It stores usage metadata, not prompt text or generated answers. The current RAG integration uses local Ollama, so its per-token provider API fee is zero; electricity and hardware costs are not estimated. The code also currently writes `estimated_cost_usd = 0` for every model-usage row. Therefore, cloud-model cost accounting is **not implemented**, even though the endpoint accepts a provider name. If OpenAI, Claude, or another paid API is added, the current zero-cost behavior would under-report cost and must be replaced before collecting cloud-model data.
+The model-usage endpoint accepts repository, optional PR number, provider, model, prompt/completion token counts, and optional latency. It stores usage metadata, not prompt text or generated answers. The current RAG integration uses local Ollama, so its per-token provider API fee is zero; electricity and hardware costs are not estimated. The inspected code writes `estimated_cost_usd = 0` for every model-usage row and currently instruments Ollama, not paid cloud APIs. Thus, cloud token capture and cost accounting are **not implemented**. A provider name field alone does not provide an integration: each API adapter must capture that provider’s returned usage object, preserve the exact provider and model identifiers, normalize the reported token categories, and submit them to the ledger. This planned extension covers OpenAI, Anthropic Claude, Moonshot AI Kimi, and other providers only when their adapters are configured and their usage fields are available. If a provider omits usage data, the event must be marked unavailable rather than treated as zero.
 
-The planned extension will record provider, model, input/output and any separately billed cached or tool tokens, request time, and the dated price source used. For each cloud request, estimated USD cost will be computed from those usage quantities and the provider/model rates effective at that time. Where provider billing exports are available, estimates will be compared with billed totals; otherwise results will be labeled estimates, not actual charges. Provider pricing varies by model and usage category, so the rate-card version and effective date must be retained. The Cursor endpoint records source, edit count, changed-character count, and optional model/conversation/generation identifiers. The CI endpoint records workflow ID/name, conclusion, duration, completion time, URL, and associated PR numbers. One workflow run may map to multiple PR-associated rows.
+The planned extension will record provider, model, request time, input/output token counts, any provider-reported cached or other separately billed token categories, and the dated price source used. Provider-specific adapters will parse each API’s own response format into these shared fields; raw prompts and generated answers will not be needed for cost calculation. For each request, a versioned provider/model rate card will calculate estimated USD cost from the usage categories the provider reports. Where provider billing exports are available, estimates will be reconciled against billed totals; otherwise values will be labeled estimates, not actual charges. Unknown categories or unavailable usage will remain explicitly unknown, not be silently assigned a zero cost. The Cursor endpoint records source, edit count, changed-character count, and optional model/conversation/generation identifiers. The CI endpoint records workflow ID/name, conclusion, duration, completion time, URL, and associated PR numbers. One workflow run may map to multiple PR-associated rows.
 
 These fields describe the inspected implementation. They do not prove what every deployed client, proxy, server log, or configuration transmits. That claim requires the payload audit described in Section 4.
 
@@ -103,7 +107,7 @@ The study protocol defines `assist-ledger:ai-assisted` and `assist-ledger:human-
 
 We will run a prospective, controlled data-quality evaluation using a dedicated test repository and account. Before the main run, we will freeze the code commit and deployed configuration, conduct a small pilot, define the final trial counts and event-matching rules, and record the protocol. Pilot observations will be kept separate unless the final protocol states otherwise. Simulation/demo records will never be included.
 
-For each supported source—GitHub import, local Ollama/RAG usage, Cursor hooks, and GitHub Actions—an independent trial ledger will record each expected event before submission. Trials will include successful, malformed, and retried submissions. If cloud providers are added, the cloud-model trials will begin only after a cost estimator replaces the current hardcoded zero and records a dated price source. After each trial, we will compare expected events with stored rows and record response status, required fields, and timestamps. We will define event identity separately for each source; for CI, the unit is a workflow-run/PR pair, not an independent workflow execution for every row.
+For each currently supported source—GitHub import, local Ollama/RAG usage, Cursor hooks, and GitHub Actions—an independent trial ledger will record each expected event before submission. Separate planned trials will exercise OpenAI, Claude, Kimi, and any additional provider only after its adapter is implemented. For each provider/model pair, the ledger will compare the provider response’s usage fields with normalized stored token categories and the corresponding dated-rate estimate. Trials will include successful, malformed, missing-usage, and retried submissions. Cloud trials must begin only after the hardcoded zero is removed and unknown usage cannot be mistaken for a free call. Where provider billing records are available, aggregated estimates will be compared for the same period and account. After each trial, we will compare expected events with stored rows and record response status, required fields, and timestamps. We will define event identity separately for each source; for CI, the unit is a workflow-run/PR pair, not an independent workflow execution for every row.
 
 **Figure 2. Planned evaluation workflow.** The event-capture analysis and payload-canary audit are separate tracks. Neither has been run yet.
 
@@ -115,6 +119,12 @@ flowchart LR
   Sources{Telemetry source}
   GH[GitHub import]
   Ollama[Ollama / RAG]
+  OpenAI[OpenAI API]
+  Claude[Anthropic Claude API]
+  Kimi[Moonshot AI Kimi API]
+  Other[Other configured provider]
+  Usage[Capture provider/model usage\ninput · output · cached categories]
+  RateCard[Apply dated provider/model rate card]
   Cursor[Cursor hooks]
   CI[GitHub Actions]
   Capture[Record responses and stored rows]
@@ -132,17 +142,23 @@ flowchart LR
   Freeze --> Protocol --> Run --> Sources
   Sources --> GH --> Capture
   Sources --> Ollama --> Capture
+  Sources --> OpenAI --> Usage
+  Sources --> Claude --> Usage
+  Sources --> Kimi --> Usage
+  Sources --> Other --> Usage
+  Usage --> Capture
+  Usage --> CloudCost
   Sources --> Cursor --> Capture
   Sources --> CI --> Capture
   Capture --> Compare --> Metrics --> Results
   Run --> Canary --> Inspect --> Privacy
   Run --> LocalCost --> Metrics
-  Run --> Rates --> CloudCost --> Billing --> Metrics
+  Run --> Rates --> RateCard --> CloudCost --> Billing --> Metrics
 ```
 
 ### 4.2 Measures and analysis
 
-For each source, we will report expected, received, and valid event counts; capture completeness (valid received events divided by expected events); missing, duplicate, rejected, malformed, and incomplete records; and source-to-storage delay when comparable timestamps are available. For local Ollama we will report a zero provider API fee per call and explicitly exclude electricity and hardware costs. For cloud models we will report estimated provider API cost per call and aggregated by task/PR, using the provider, model, token categories, rate-card source, and effective date. When rates are quoted per million tokens, the basic estimate is `(input_tokens × input_rate + output_tokens × output_rate) / 1,000,000`; cached-input tokens and billed tool units will use their own rates when the provider reports them. If billing exports are available, we will report the difference between estimated and billed amounts; without them, we will describe the values as rate-based estimates only. Provider-specific pricing categories will be included only when the provider reports the necessary usage fields. We will report counts, proportions, medians, and ranges with denominators and missingness. We will not impute missing events or substitute demo data.
+For each source and cloud provider/model pair, we will report expected, received, and valid event counts; token-usage capture completeness; missing, duplicate, rejected, malformed, and incomplete records; and source-to-storage delay when comparable timestamps are available. For local Ollama we will report a zero provider API fee per call and explicitly exclude electricity and hardware costs. For OpenAI, Claude, Kimi, and each other configured cloud model, we will report input/output and provider-reported separately billed token categories, estimated API cost per call and aggregated by task/PR, the rate-card source, and its effective date. For rates quoted per million tokens, the basic estimate is `(input_tokens × input_rate + output_tokens × output_rate) / 1,000,000`; cached-input, reasoning, or other categories will be added only according to the provider’s pricing rules and returned usage fields. If billing exports are available, we will report estimate-to-bill differences for matching account and time periods; without them, values remain rate-based estimates. Missing usage will be reported as missing, never as zero. We will report counts, proportions, medians, and ranges with denominators and missingness. We will not impute missing events or substitute demo data.
 
 Any PR-level summary will be optional and exploratory. It will use only explicitly labeled records, report group sizes and exclusions first, and use descriptive statistics. Such comparisons cannot establish a causal effect because task size, contributor experience, review practices, repository changes, and CI configuration may differ between PRs.
 
@@ -152,7 +168,7 @@ We will use unique canary strings in test-only prompts and source text, then ins
 
 ## 5. Results and current evidence
 
-**Runtime evaluation results: not yet measured.** Repository inspection confirms that the described dashboard, imports, Edge Functions, local proxy/hooks, CI workflow, and migrations are present. It does not establish capture completeness, event latency, duplicate rates, payload-audit outcomes, or cloud API costs. Current code assigns zero estimated cost to all model-usage rows; cloud cost estimates require implementation before that part of the evaluation. These results will be added only after the controlled evaluation is run.
+**Runtime evaluation results: not yet measured.** Repository inspection confirms that the described dashboard, imports, Edge Functions, local proxy/hooks, CI workflow, and migrations are present. It does not establish capture completeness, event latency, duplicate rates, payload-audit outcomes, provider token capture, or cloud API costs. Current code instruments local Ollama and assigns zero estimated cost to model-usage rows; OpenAI, Claude, Kimi, and other cloud-provider adapters and rate-based estimates require implementation before that part of the evaluation. These results will be added only after the controlled evaluation is run.
 
 ## 6. Limitations and ethics
 
@@ -171,6 +187,7 @@ Assist Ledger provides an inspectable way to combine explicitly declared PR grou
 3. Charlotte Brandebusemeyer, Tobias Schimmer, and Bert Arnrich. “Developers’ Experience with Generative AI—First Insights from an Empirical Mixed-Methods Field Study.” 2025. [arXiv:2512.19926](https://arxiv.org/abs/2512.19926).
 4. OpenAI. “API Pricing.” Provider rates are time-sensitive and must be recorded with an effective date. [OpenAI API pricing](https://developers.openai.com/api/docs/pricing).
 5. Anthropic. “Claude API pricing.” Provider rates are time-sensitive and must be recorded with an effective date. [Anthropic pricing](https://www.anthropic.com/pricing#api).
+6. Moonshot AI. “Kimi API.” Provider model usage and rates must be read from the currently applicable official documentation and recorded with an effective date. [Moonshot AI platform](https://platform.moonshot.ai/).
 
 ## Project sources
 
