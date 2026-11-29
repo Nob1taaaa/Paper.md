@@ -43,40 +43,7 @@ Assist Ledger has four connected components:
 
 **Figure 1. Assist Ledger live telemetry architecture.** Each live source uses its own ingestion path and table. Simulation/demo data is displayed separately and is not part of the study dataset.
 
-```mermaid
-flowchart LR
-  User[Signed-in researcher]
-  GH[GitHub pull requests]
-  Ollama[Local Ollama / RAG]
-  Cursor[Cursor edit hooks]
-  Actions[GitHub Actions CI]
-
-  Import[import-github-repository]
-  Model[record-model-usage]
-  Edit[record-cursor-activity]
-  CI[record-ci-run]
-
-  PR[(pull_requests)]
-  MU[(model_usage)]
-  CA[(cursor_activity)]
-  CR[(ci_runs)]
-  DB[(Supabase + row-level security)]
-  Dashboard[React dashboard\nPulse · Benchmark · Study Report]
-  Demo[Simulation / demo stream]
-
-  User --> Import
-  Import <--> GH
-  Import --> PR
-  Ollama --> Model --> MU
-  Cursor --> Edit --> CA
-  Actions --> CI --> CR
-  PR --> DB
-  MU --> DB
-  CA --> DB
-  CR --> DB
-  DB --> Dashboard
-  Demo -. separate, labeled .-> Dashboard
-```
+![Figure 1. Assist Ledger live telemetry architecture. GitHub pull requests, local Ollama/RAG, Cursor hooks, and GitHub Actions use separate ingestion paths and tables. Simulation/demo data is displayed separately and is not part of the study dataset.](assist-ledger-architecture.svg)
 
 GitHub PR import is initiated on demand from the signed-in dashboard. Model, Cursor, and CI telemetry use their corresponding ingestion functions. The diagram summarizes the repository implementation; it does not imply that every deployment is configured or that any telemetry has passed the planned evaluation.
 
