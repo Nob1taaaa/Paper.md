@@ -2,112 +2,94 @@
 
 ## Assist Ledger: System Design and a Planned Data-Quality Evaluation
 
-**Manuscript status:** Work in progress. This document describes the system and a proposed evaluation. No empirical results are reported. The study protocol and analysis plan must be finalized before data collection.
+**Manuscript type:** System description and study protocol. Runtime evaluation results have not yet been collected. This is not a completed empirical paper.
 
 ## Abstract
 
-Studies of AI-assisted software development need reliable evidence of when tools were used, but repository metadata alone does not identify AI contributions. Assist Ledger is a developer analytics system designed to place explicitly declared pull-request study groups alongside separately instrumented model-usage, editor-activity, and continuous-integration events. It combines a React dashboard, Supabase authentication and storage, GitHub pull-request imports, local Ollama/RAG usage reporting, Cursor edit hooks, and GitHub Actions telemetry. This paper describes the system and proposes a data-quality evaluation. The planned study will compare expected events with stored records and examine capture completeness, duplicate and invalid events, event delays, and whether telemetry payloads exclude prompts and source text. These properties have not yet been measured. The study will not infer AI authorship from code or treat telemetry association as evidence that AI caused a change in developer productivity or software quality.
+Empirical studies of AI-assisted software development need to distinguish observed tool use from assumptions about how code was authored. Pull-request metadata alone does not show whether a coding assistant contributed, which model was used, or how an editor was used. Assist Ledger is a developer analytics system that combines explicitly declared pull-request study groups with separately instrumented model-usage, editor-activity, and continuous-integration signals. This paper describes the system and proposes a controlled evaluation of its event-capture completeness and data-minimization properties. The planned evaluation will compare independently recorded expected events with stored records, measure missing, duplicate, delayed, and rejected events, and audit test payloads for prompts and source text. No runtime results are reported. The study will not infer AI authorship from code or claim that AI assistance caused changes in productivity or software quality.
 
 ## 1. Introduction
 
-Understanding AI-assisted software development requires knowing which tools were used during a task and what outcomes followed. GitHub pull-request records can describe repository activity, such as PR state and timestamps, but do not by themselves reveal whether a coding assistant contributed. Assist Ledger's study protocol therefore treats AI assistance as an explicitly declared study label and records model, editor, and CI signals through separate instrumentation. The project explicitly distinguishes these live signals from simulated dashboard data and from properties it does not infer, such as AI authorship or defects.
+Research on AI coding assistants has reported effects that depend on the task and setting. A controlled experiment on a single JavaScript HTTP-server task reported faster completion for participants using GitHub Copilot, while an analysis of open-source projects reported both productivity and integration-time changes after Copilot adoption.[Peng et al., 2023](https://arxiv.org/abs/2302.06590); [Song et al., 2024](https://arxiv.org/abs/2410.02091) These findings motivate measurement of development workflows, but they do not make a repository record a reliable indicator of AI authorship.
 
-This paper focuses on the measurement system rather than claiming that AI improves productivity. Its contribution is a concrete, inspectable workflow for collecting several software-development signals in one dashboard, together with a planned evaluation of event capture and data minimization. Separating these claims matters: a system can be useful for measurement while its coverage, reliability, and privacy properties remain unverified.
+Assist Ledger addresses the instrumentation problem. It imports pull-request facts from GitHub and collects additional signals through explicit local-model, editor-hook, and CI integrations. Study groups are declared with labels; the system does not infer AI use from a PR author or code. It also separates live telemetry from deterministic demo data.
 
-The work asks:
+This paper contributes a description of Assist Ledger’s data flow and a protocol for evaluating whether its supported signals are captured as intended. The paper does not evaluate whether AI makes developers faster, produces better code, or changes productivity. Its research questions are:
 
-1. **RQ1 — Capture completeness:** What proportion of expected events from each supported source are stored correctly?
-2. **RQ2 — Data minimization:** Do the tested telemetry requests and stored records omit prompts, generated answers, and source-file contents?
-3. **RQ3 — Operational quality:** What are the observed event delays, duplicate rates, validation failures, and missing-field rates?
+- **RQ1 — Capture completeness:** For each supported source, what proportion of expected events are stored correctly?
+- **RQ2 — Data minimization:** Do the tested outbound telemetry payloads and stored records omit prompts, generated answers, and source-file contents?
+- **RQ3 — Operational quality:** What event delays, duplicate rates, validation failures, and missing-field rates occur in controlled trials?
 
-Any comparison of AI-assisted and human-only PRs is optional and exploratory. It will use only explicitly declared labels, report group sizes and missingness, and avoid causal conclusions.
+## 2. Related work
 
-## 2. System design
+### 2.1 Productivity and workflow studies
 
-### 2.1 Components and data flow
+Prior work uses different designs and outcomes to study AI coding assistance. Peng and colleagues report a controlled task experiment, and Song and colleagues analyze collaborative open-source development.[Peng et al., 2023](https://arxiv.org/abs/2302.06590); [Song et al., 2024](https://arxiv.org/abs/2410.02091) A mixed-method field study examines developers’ experiences with Copilot in natural work settings and compares interaction modes across task categories.[Brandebusemeyer et al., 2025](https://arxiv.org/abs/2512.19926) These studies illustrate why results should be interpreted in the context of the task, population, and measurement method. Assist Ledger is complementary: it is intended to make several workflow signals observable and auditable, not to estimate a causal productivity effect.
 
-Assist Ledger has four main parts:
+### 2.2 Measurement and attribution
 
-1. **Dashboard:** A React and Vite web app provides Pulse, Benchmark, Ingestion, and Study Report views. A user signs in through Supabase Auth, then imports a GitHub repository. The dashboard has separate live-telemetry and simulation/demo modes; demo records are identified as simulated and should not be included in study results.
-2. **Storage and access control:** Supabase stores pull requests, model-usage events, Cursor activity, and CI runs. The repository's migrations scope records to an authenticated user and define row-level security policies. Edge Functions receive imports or telemetry and write records to Supabase.
-3. **GitHub pull-request import:** The `import-github-repository` Edge Function uses the caller's authenticated session to request up to 100 pull requests from GitHub. It maps selected GitHub metadata and recognized PR labels into `pull_requests` rows. Repository import is initiated from the dashboard; the repository currently documents no webhook receiver.
-4. **Local and CI instrumentation:** A Python loopback proxy forwards local model requests to Ollama and extracts usage metadata from Ollama's response. Cursor hooks submit edit counts and character deltas. A GitHub Actions workflow reports completed PR CI workflow metadata to the `record-ci-run` Edge Function.
+Repository events can describe PR state, timestamps, and other GitHub-returned facts. They do not establish whether a coding assistant produced a change. Assist Ledger therefore uses explicit study labels and keeps them separate from model and editor telemetry. A label is a declaration, not independently verified ground truth. This design avoids presenting code-style classifiers or PR authorship as direct evidence of AI use.
 
-The model-usage endpoint records repository, optional PR number, provider, model, prompt/completion token counts, and optional latency. The endpoint sets estimated API cost to zero for local Ollama and does not estimate energy cost. The Cursor endpoint records source, optional model/conversation/generation identifiers, edit count, and changed-character count. The CI endpoint records workflow identity, conclusion, duration, completion timestamp, URL, and associated PR numbers. These are the fields accepted by the inspected endpoint code; a separate payload audit is still needed to establish what is transmitted in practice.
+## 3. Assist Ledger system
 
-### 2.2 Declared groups and non-inference
+### 3.1 Architecture
 
-The study protocol defines two PR labels: `assist-ledger:ai-assisted` and `assist-ledger:human-only`. It says each study PR should have exactly one label and says unlabelled PRs should remain ungrouped. The labels are declarations, not independent verification of authorship. GitHub PR metadata is not treated as proof of AI use, token usage, or editor activity. Likewise, simulated dashboard rows are not study observations.
+Assist Ledger has four connected components:
 
-There is a label-validation gap to resolve before collecting benchmark data: the importer checks for the AI-assisted label first and otherwise checks for the human-only label. Therefore, a PR carrying both labels is currently assigned to the AI-assisted group rather than rejected or flagged, despite the protocol's exactly-one rule. The evaluation must either fix this behavior and record the software version, or exclude conflicting-label records and state the limitation.
+1. **Dashboard:** A React/Vite application provides Pulse, Benchmark, Ingestion, and Study Report views. Users authenticate through Supabase Auth and import a GitHub repository. Live telemetry and simulation/demo data are displayed as separate modes.
+2. **Storage and access control:** Supabase stores records in `pull_requests`, `model_usage`, `cursor_activity`, and `ci_runs`. Repository migrations scope records to authenticated users and define row-level security policies. Supabase Edge Functions handle imports and telemetry writes.
+3. **GitHub pull-request import:** `import-github-repository` uses the signed-in user’s session to request up to 100 pull requests and stores returned PR facts and recognized study labels. Import is initiated from the dashboard; the repository does not currently document a deployed webhook receiver.
+4. **Local and CI instrumentation:** A Python loopback proxy forwards local Ollama requests and extracts usage metadata. Cursor hooks report edit counts and character deltas. A GitHub Actions workflow reports completed CI workflow metadata associated with pull requests.
 
-### 2.3 Intended data minimization and security boundaries
+### 3.2 Signals recorded
 
-The project documentation states that prompts, documents, answers, and source-file contents are not collected by its telemetry design. The inspected model endpoint accepts usage metadata rather than prompt/answer fields, and the Cursor endpoint stores activity counts and metadata rather than file contents. These implementation choices support a data-minimization design, but they do not alone prove that every client request, log, or deployed configuration excludes sensitive content. This paper therefore treats privacy as a testable property and does not claim a completed privacy audit.
+The model-usage endpoint accepts repository, optional PR number, provider, model, prompt/completion token counts, and optional latency. It stores usage metadata, not prompt text or generated answers. For local Ollama usage, the endpoint sets estimated API cost to zero and does not estimate energy cost. The Cursor endpoint records source, edit count, changed-character count, and optional model/conversation/generation identifiers. The CI endpoint records workflow ID/name, conclusion, duration, completion time, URL, and associated PR numbers. One workflow run may map to multiple PR-associated rows.
 
-The dashboard uses a Supabase publishable key and authenticated reads, while server-side Edge Functions use configured secrets for ingestion and GitHub access. Keys and deployment settings are operational dependencies and must be excluded from study artifacts. The evaluation will use test prompts and source strings, never participants' private code or credentials, for canary checks.
+These fields describe the inspected implementation. They do not prove what every deployed client, proxy, server log, or configuration transmits. That claim requires the payload audit described in Section 4.
 
-## 3. Planned evaluation method
+### 3.3 Study labels and known validation gap
 
-### 3.1 Design and scope
+The study protocol defines `assist-ledger:ai-assisted` and `assist-ledger:human-only`, and requires exactly one label for a study PR. Unlabelled PRs remain ungrouped. The importer currently checks the AI-assisted label first; when both labels are present, it assigns the PR to the AI-assisted group rather than rejecting or flagging the conflict. The public repository’s PR #2 currently has both labels. This record must be corrected or excluded, and the importer should reject or flag conflicting labels before any group comparison.
 
-We will conduct a prospective, controlled data-quality evaluation of the Assist Ledger implementation. Before running trials, we will freeze the code commit, document the deployed configuration, define expected events for each trial, and finalize the analysis plan. The test environment will use a dedicated repository and account. Each source will be tested through its intended path: GitHub import, local Ollama/RAG usage, Cursor hooks, and GitHub Actions CI reporting. Simulation/demo mode will be excluded.
+## 4. Planned evaluation method
 
-This is a system measurement study, not a controlled experiment on developer productivity. It will not compare code quality or claim that AI assistance caused an observed difference. If PR-level group summaries are later included, they will be clearly separated from the event-capture evaluation and treated as exploratory.
+### 4.1 Study design and trial procedure
 
-### 3.2 Trial procedure
+We will run a prospective, controlled data-quality evaluation using a dedicated test repository and account. Before the main run, we will freeze the code commit and deployed configuration, conduct a small pilot, define the final trial counts and event-matching rules, and record the protocol. Pilot observations will be kept separate unless the final protocol states otherwise. Simulation/demo records will never be included.
 
-For each source, create an independent expected-event log before submitting the event. Run successful events, malformed events, and retry cases. For every trial, record a non-sensitive trial identifier, event type, expected fields, source timestamp when available, response status, and resulting stored-row identifier. Compare the expected-event log with the database after each trial. Define duplicate and missing-event rules before collection. Use deterministic test values and avoid real prompts, source files, personal identifiers, and secrets.
+For each supported source—GitHub import, local Ollama/RAG usage, Cursor hooks, and GitHub Actions—an independent trial ledger will record each expected event before submission. Trials will include successful, malformed, and retried submissions. After each trial, we will compare expected events with stored rows and record response status, required fields, and timestamps. We will define event identity separately for each source; for CI, the unit is a workflow-run/PR pair, not an independent workflow execution for every row.
 
-For the privacy check, include unique canary strings in local test-only prompt/source fields, exercise the relevant client path, and inspect outbound telemetry payloads, endpoint inputs, persisted rows, and available logs for those canaries. Record exactly which code paths and storage/log surfaces were inspected. A passing canary test will support a bounded claim about those tested paths only; it will not prove that no possible leak exists.
+### 4.2 Measures and analysis
 
-Before the main run, conduct a small pilot to verify that the event ledger and extraction procedure work. Use pilot results only to refine the protocol; do not combine them with the main evaluation unless the protocol says so in advance. Set and publish the final trial counts before the main run. If any data comes from other people, obtain appropriate consent and check applicable institutional requirements before collection.
+For each source, we will report expected, received, and valid event counts; capture completeness (valid received events divided by expected events); missing, duplicate, rejected, malformed, and incomplete records; and source-to-storage delay when comparable timestamps are available. We will report counts, proportions, medians, and ranges with denominators and missingness. We will not impute missing events or substitute demo data.
 
-### 3.3 Measures
+Any PR-level summary will be optional and exploratory. It will use only explicitly labeled records, report group sizes and exclusions first, and use descriptive statistics. Such comparisons cannot establish a causal effect because task size, contributor experience, review practices, repository changes, and CI configuration may differ between PRs.
 
-For each telemetry source, report:
+### 4.3 Data-minimization audit
 
-- expected, received, and valid event counts;
-- **capture completeness** = valid received events divided by expected events;
-- duplicate events, missing events, rejected requests, malformed records, and missing required fields;
-- source-to-storage delay where comparable timestamps exist, summarized with median and range;
-- payload-audit outcome, naming the tested code paths, request fields, stored fields, and log surfaces.
+We will use unique canary strings in test-only prompts and source text, then inspect the relevant client payloads, Edge Function inputs, persisted rows, and available logs for those strings. We will document the exact paths and fields examined. No private source code, personal prompts, credentials, or other people’s data will be used. A passing audit supports a bounded statement about the tested paths; it cannot prove that no possible leak exists.
 
-The event unit must be defined for each source. For example, a CI workflow associated with multiple PR numbers may create one stored row per workflow-run/PR pair; the analysis must not count those rows as independent workflow executions. Any source without a stable event identifier needs a predeclared trial identifier or matching rule for identifying retries and duplicates.
+## 5. Results and current evidence
 
-### 3.4 Analysis and reporting
+**Runtime evaluation results: not yet measured.** Repository inspection confirms that the described dashboard, imports, Edge Functions, local proxy/hooks, CI workflow, and migrations are present. It does not establish capture completeness, event latency, duplicate rates, or the result of a payload audit. These results will be added only after the controlled evaluation is run.
 
-Report counts, proportions, medians, and ranges. Present results separately by source and trial type. Include the exact denominator and missingness for every capture-rate estimate. Do not impute missing events or substitute simulated records. Do not make significance or generalization claims from the controlled sample. Publish the code commit, configuration description, de-identified event ledger, analysis script, and deviations from the planned protocol where feasible, while excluding secrets and sensitive content.
+## 6. Limitations and ethics
 
-If optional PR-level summaries are conducted, report the number of valid PRs in each declared group first, alongside the number excluded for missing or conflicting labels. Use descriptive summaries and discuss task size, contributor experience, review practices, repository changes, and CI configuration as plausible confounders. Such summaries cannot identify a causal effect of AI assistance.
+This is a single-project system and the planned controlled evaluation may not generalize to other repositories, editors, models, or teams. Study labels are self-declarations rather than ground truth. Instrumentation can miss events and may behave differently across local and deployed configurations. A canary audit covers only the tested data paths. PR-level metrics are confounded by task and team differences and will not support causal claims.
 
-## 4. Current evidence and status
+Before involving other people, we will obtain appropriate consent and check applicable institutional requirements. Study exports will exclude secrets, prompt contents, source code, and unnecessary account identifiers. The code version, configuration, de-identified event ledger, analysis scripts, and protocol deviations will be documented where feasible.
 
-Repository inspection establishes that the project contains the described dashboard, ingestion functions, telemetry hooks/proxy, study protocol, and database migrations. It does not establish capture completeness, event latency, duplicate rates, privacy-audit results, or a productivity effect. Those values remain **not measured** and will be reported only after running the evaluation.
+## 7. Conclusion
 
-The public pull-request history also includes a PR with both study labels, which conflicts with the protocol's exactly-one rule. This record must be corrected or excluded, and the importer should be changed to flag conflicting labels before PR-level analyses are attempted.
+Assist Ledger provides an inspectable way to combine explicitly declared PR groups with separate model, editor, and CI signals. This paper specifies how to evaluate whether those signals are captured reliably and whether the tested telemetry follows the project’s data-minimization design. The system’s empirical performance remains unknown until that evaluation is run. The paper makes no claim that AI assistance caused productivity or quality changes.
 
-## 5. Limitations
+## References
 
-- This is one project with a controlled evaluation; results may not generalize to other repositories, editors, models, or teams.
-- Labels are self-declarations and are not ground truth for authorship.
-- Instrumentation may miss events, and the data pipeline may behave differently across local and deployed configurations.
-- A canary audit checks only the tested paths and observability surfaces.
-- The current importer has a conflicting-label precedence behavior that must be fixed or handled in analysis.
-- PR outcomes are affected by task difficulty, contributor experience, review, and CI setup; descriptive group differences cannot support causal claims.
-- The system currently imports PRs on demand, and Cursor hooks depend on local editor setup.
+1. Sida Peng, Eirini Kalliamvakou, Peter Cihon, and Mert Demirer. “The Impact of AI on Developer Productivity: Evidence from GitHub Copilot.” 2023. [arXiv:2302.06590](https://arxiv.org/abs/2302.06590).
+2. Fangchen Song, Ashish Agarwal, and Wen Wen. “The Impact of Generative AI on Collaborative Open-Source Software Development: Evidence from GitHub Copilot.” 2024. [arXiv:2410.02091](https://arxiv.org/abs/2410.02091).
+3. Charlotte Brandebusemeyer, Tobias Schimmer, and Bert Arnrich. “Developers’ Experience with Generative AI—First Insights from an Empirical Mixed-Methods Field Study.” 2025. [arXiv:2512.19926](https://arxiv.org/abs/2512.19926).
 
-## 6. Planned next steps
-
-- [ ] Resolve conflicting PR labels and make the importer reject or flag both-label records.
-- [ ] Freeze and record the code commit and deployed configuration.
-- [ ] Finalize trial counts, event identity rules, and analysis plan after the pilot.
-- [ ] Run the controlled source-by-source collection and payload audit.
-- [ ] Add measured results with denominators, missingness, and protocol deviations.
-- [ ] Add related work from verified scholarly sources and format citations for the intended venue.
-- [ ] Review consent and institutional requirements before involving other people.
-
-## Sources
+## Project sources
 
 - [Assist Ledger repository](https://github.com/Nob1taaaa/assist-ledger-app)
 - [Study protocol](https://github.com/Nob1taaaa/assist-ledger-app/blob/main/docs/study-protocol.md)
@@ -117,3 +99,7 @@ The public pull-request history also includes a PR with both study labels, which
 - [CI telemetry endpoint](https://github.com/Nob1taaaa/assist-ledger-app/blob/main/supabase/functions/record-ci-run/index.ts)
 - [Ollama telemetry proxy](https://github.com/Nob1taaaa/assist-ledger-app/blob/main/rag/ollama_telemetry_proxy.py)
 - [CI telemetry workflow](https://github.com/Nob1taaaa/assist-ledger-app/blob/main/.github/workflows/telemetry.yml)
+
+## AI writing assistance disclosure
+
+PaperOrchestra was used to generate an initial outline and draft. Its generated author details and unsupported claims were discarded. The manuscript was revised against the source repository and linked papers. The author should review and approve this disclosure and every claim before submission.
