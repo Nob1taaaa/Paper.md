@@ -66,7 +66,7 @@ flowchart LR
   CR[(ci_runs)]
   DB[(Supabase + row-level security)]
   Dashboard[React dashboard<br/>Pulse · Benchmark · Study Report]
-  Demo[Simulation / demo stream]
+  Demo[Demo data]
 
   User --> Import
   Import <--> GH
