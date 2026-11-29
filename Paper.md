@@ -42,41 +42,44 @@ Assist Ledger has four connected components:
 3. **GitHub pull-request import:** `import-github-repository` uses the signed-in user’s session to request up to 100 pull requests and stores returned PR facts and recognized study labels. Import is initiated from the dashboard; the repository does not currently document a deployed webhook receiver.
 4. **Local and CI instrumentation:** A Python loopback proxy forwards local Ollama requests and extracts usage metadata. Cursor hooks report edit counts and character deltas. A GitHub Actions workflow reports completed CI workflow metadata associated with pull requests.
 
-**Figure 1. Assist Ledger live telemetry architecture.** Each live source uses its own ingestion path and table. Simulation/demo data is displayed separately and is not part of the study dataset.
+**Figure 1. Assist Ledger live telemetry architecture.** Sources flow through focused ingestion functions into their corresponding tables. Cloud-model support is planned; simulation/demo data remains separate from study data.
 
 ```mermaid
 flowchart LR
-  User[Signed-in researcher]
-  GH[GitHub pull requests]
-  Ollama[Local Ollama / RAG]
-  Cloud[Future cloud APIs\nOpenAI · Claude · Kimi · others]
-  Cursor[Cursor edit hooks]
-  Actions[GitHub Actions CI]
+  subgraph Sources[Event sources]
+    direction TB
+    GH[GitHub PRs]
+    Ollama[Local Ollama]
+    Cloud[Planned cloud APIs<br/>OpenAI · Claude · Kimi]
+    Cursor[Cursor hooks]
+    Actions[GitHub Actions]
+  end
 
-  Import[import-github-repository]
-  Model[record-model-usage]
-  Adapter[Planned provider adapters\nOpenAI · Anthropic · Moonshot · compatible APIs]
-  Cost[Normalize usage\ninput/output/cached tokens]
-  Rate[Provider + model rate card\nwith effective dates]
-  Edit[record-cursor-activity]
-  CI[record-ci-run]
+  subgraph Ingestion[Ingestion]
+    direction TB
+    Import[PR importer]
+    Model[Model usage endpoint]
+    Adapter[Planned provider adapters<br/>usage parser + dated rates]
+    Edit[Cursor activity endpoint]
+    CI[CI telemetry endpoint]
+  end
 
-  PR[(pull_requests)]
-  MU[(model_usage)]
-  CA[(cursor_activity)]
-  CR[(ci_runs)]
-  DB[(Supabase + row-level security)]
-  Dashboard[React dashboard\nPulse · Benchmark · Study Report]
-  Demo[Simulation / demo stream]
+  subgraph Storage[Supabase tables]
+    direction TB
+    PR[(pull_requests)]
+    MU[(model_usage)]
+    CA[(cursor_activity)]
+    CR[(ci_runs)]
+  end
 
-  User --> Import
-  Import <--> GH
-  Import --> PR
+  DB[(Supabase<br/>row-level security)]
+  Dashboard[React dashboard<br/>Pulse · Benchmark · Study Report]
+  Demo[Simulation / demo data]
+  User[Researcher]
+
+  GH <--> Import --> PR
   Ollama --> Model --> MU
-  Cloud -. future integration .-> Adapter
-  Adapter -. response usage metadata .-> Cost
-  Rate --> Cost
-  Cost -. normalized usage + estimate .-> Model
+  Cloud -. planned .-> Adapter -. planned .-> Model
   Cursor --> Edit --> CA
   Actions --> CI --> CR
   PR --> DB
@@ -85,6 +88,7 @@ flowchart LR
   CR --> DB
   DB --> Dashboard
   Demo -. separate, labeled .-> Dashboard
+  User --> Dashboard
 ```
 
 GitHub PR import is initiated on demand from the signed-in dashboard. Model, Cursor, and CI telemetry use their corresponding ingestion functions. The diagram summarizes the repository implementation; it does not imply that every deployment is configured or that any telemetry has passed the planned evaluation.
