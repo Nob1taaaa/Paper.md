@@ -98,6 +98,35 @@ We will run a prospective, controlled data-quality evaluation using a dedicated 
 
 For each supported source—GitHub import, local Ollama/RAG usage, Cursor hooks, and GitHub Actions—an independent trial ledger will record each expected event before submission. Trials will include successful, malformed, and retried submissions. After each trial, we will compare expected events with stored rows and record response status, required fields, and timestamps. We will define event identity separately for each source; for CI, the unit is a workflow-run/PR pair, not an independent workflow execution for every row.
 
+**Figure 2. Planned evaluation workflow.** The event-capture analysis and payload-canary audit are separate tracks. Neither has been run yet.
+
+```mermaid
+flowchart LR
+  Freeze[Freeze code version and configuration]
+  Protocol[Define trial cases and expected events]
+  Run[Run controlled source trials]
+  Sources{Telemetry source}
+  GH[GitHub import]
+  Ollama[Ollama / RAG]
+  Cursor[Cursor hooks]
+  CI[GitHub Actions]
+  Capture[Record responses and stored rows]
+  Compare[Match expected events to stored events]
+  Metrics[Calculate completeness, duplicates, delays, and failures]
+  Results[Report counts and missingness]
+  Canary[Send test-only canary strings]
+  Inspect[Inspect payloads, database rows, and available logs]
+  Privacy[Report bounded data-minimization findings]
+
+  Freeze --> Protocol --> Run --> Sources
+  Sources --> GH --> Capture
+  Sources --> Ollama --> Capture
+  Sources --> Cursor --> Capture
+  Sources --> CI --> Capture
+  Capture --> Compare --> Metrics --> Results
+  Run --> Canary --> Inspect --> Privacy
+```
+
 ### 4.2 Measures and analysis
 
 For each source, we will report expected, received, and valid event counts; capture completeness (valid received events divided by expected events); missing, duplicate, rejected, malformed, and incomplete records; and source-to-storage delay when comparable timestamps are available. We will report counts, proportions, medians, and ranges with denominators and missingness. We will not impute missing events or substitute demo data.
