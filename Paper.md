@@ -100,15 +100,15 @@ These fields describe the inspected implementation. They do not prove what every
 **Figure 3. Planned provider usage normalization.** Each provider adapter parses that provider’s returned usage fields into a shared event schema. Unavailable categories remain unknown; prompts and generated answers are not needed for the cost estimate.
 
 ```mermaid
-flowchart LR
-  OpenAI[OpenAI response usage]
-  Claude[Claude response usage]
-  Kimi[Kimi response usage]
-  Other[Other configured API response]
+flowchart TB
+  OpenAI[OpenAI<br/>response usage]
+  Claude[Claude<br/>response usage]
+  Kimi[Kimi<br/>response usage]
+  Other[Other provider<br/>response usage]
   Adapter[Provider-specific parser]
   Normalize[Normalize reported usage]
   Event[Shared model-usage event]
-  Fields[Provider · model · timestamp\ninput · output · cached tokens\nlatency · request status]
+  Fields[Provider · model · timestamp<br/>Input · output · cached tokens<br/>Latency · request status]
   Unknown[Missing category stays unknown]
   Store[(model_usage record)]
 
@@ -190,16 +190,16 @@ For each source and cloud provider/model pair, we will report expected, received
 ```mermaid
 flowchart TB
   Local[Local Ollama request]
-  Cloud[Cloud API request\nOpenAI · Claude · Kimi · others]
-  LocalUsage[Capture local token usage\nwhen available]
-  LocalFee[Provider API fee = $0\nenergy/hardware excluded]
-  CloudUsage[Capture provider-reported\ninput/output token categories]
-  Price[Look up provider + model\nrate effective at request time]
-  Estimate[Calculate per-call API\ncost estimate]
-  Aggregate[Aggregate by task / PR\nand reporting period]
+  Cloud[Cloud API request<br/>OpenAI · Claude · Kimi · others]
+  LocalUsage[Capture local token usage<br/>when available]
+  LocalFee[Provider API fee = $0<br/>Energy and hardware excluded]
+  CloudUsage[Capture provider-reported<br/>input and output tokens]
+  Price[Look up provider and model rate<br/>effective at request time]
+  Estimate[Calculate per-call API<br/>cost estimate]
+  Aggregate[Aggregate by task, PR,<br/>and reporting period]
   Billing[Optional provider billing export]
-  Compare[Compare estimate with bill\nfor matching account and period]
-  Report[Report local API fee and\ncloud estimates separately]
+  Compare[Compare estimate with bill<br/>for matching account and period]
+  Report[Report local API fee and<br/>cloud estimates separately]
 
   Local --> LocalUsage --> LocalFee --> Report
   Cloud --> CloudUsage --> Estimate
